@@ -1,0 +1,71 @@
+@baseUrl = http://localhost:8080
+
+### 1. Saúde da aplicação (público)
+GET {{baseUrl}}/actuator/health
+
+### 2. Login ADMIN
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "nome": "admin",
+  "senha": "admin123"
+}
+
+###
+@tokenAdmin = {{loginAdmin.response.body.accessToken}}
+
+### 3. Login USER (somente leitura)
+# @name loginUser
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "nome": "user",
+  "senha": "user123"
+}
+
+###
+@tokenUser = {{loginUser.response.body.accessToken}}
+
+### 4. Criar cliente (ADMIN -> 201 Created + Location)
+POST {{baseUrl}}/clientes
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+X-Correlation-Id: demo-criar-cliente
+
+{
+  "nome": "Lucas Sampaio",
+  "cep": "01001-000"
+}
+
+### 5. Listar clientes paginado (USER ou ADMIN -> 200 OK)
+GET {{baseUrl}}/clientes?page=0&size=10&sort=nome,asc
+Authorization: Bearer {{tokenUser}}
+
+### 6. Consultar cliente por ID (USER ou ADMIN -> 200 OK)
+GET {{baseUrl}}/clientes/1
+Authorization: Bearer {{tokenUser}}
+
+### 7. Atualizar cliente (ADMIN -> 200 OK)
+PUT {{baseUrl}}/clientes/1
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nome": "Lucas Atualizado",
+  "cep": "01310-100"
+}
+
+### 8. Métricas da resolução de CEP (ADMIN -> 200 OK)
+GET {{baseUrl}}/actuator/metrics/cep.provedor.chamadas
+Authorization: Bearer {{tokenAdmin}}
+
+###
+GET {{baseUrl}}/actuator/metrics/cep.cache.atendimentos
+Authorization: Bearer {{tokenAdmin}}
+
+### 9. Remover cliente (ADMIN -> 204 No Content)
+DELETE {{baseUrl}}/clientes/1
+Authorization: Bearer {{tokenAdmin}}

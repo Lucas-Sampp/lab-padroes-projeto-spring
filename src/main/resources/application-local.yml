@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:clientes}
+    username: ${DB_USER:clientes}
+    password: ${DB_PASSWORD:clientes_local}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+seguranca:
+  jwt:
+    # Valor exclusivo para desenvolvimento local; em produção sobrescreva via JWT_SECRET.
+    secret: ${JWT_SECRET:dev-local-jwt-key-do-not-use-in-production-32b}
+    expiration: 1h
+  demo:
+    enabled: ${DEMO_USERS_ENABLED:true}
+    admin-username: ${DEMO_ADMIN_USER:admin}
+    admin-password: ${DEMO_ADMIN_PASS:admin123}
+    user-username: ${DEMO_USER_USER:user}
+    user-password: ${DEMO_USER_PASS:user123}

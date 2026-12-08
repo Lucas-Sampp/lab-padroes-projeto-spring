@@ -1,23 +1,27 @@
 package one.digitalinnovation.gof.service;
 
-import one.digitalinnovation.gof.model.Cliente;
+import org.springframework.data.domain.Pageable;
+
+import one.digitalinnovation.gof.dto.ClienteRequest;
+import one.digitalinnovation.gof.dto.ClienteResponse;
+import one.digitalinnovation.gof.dto.PagedResponse;
 
 /**
  * Interface que define o padrão <b>Strategy</b> no domínio de cliente. Com
- * isso, se necessário, podemos ter multiplas implementações dessa mesma
+ * isso, se necessário, podemos ter múltiplas implementações dessa mesma
  * interface.
  * 
  * @author falvojr
  */
 public interface ClienteService {
 
-	Iterable<Cliente> buscarTodos();
+	PagedResponse<ClienteResponse> buscarTodos(Pageable pageable);
 
-	Cliente buscarPorId(Long id);
+	ClienteResponse buscarPorId(Long id);
 
-	void inserir(Cliente cliente);
+	ClienteResponse inserir(ClienteRequest request);
 
-	void atualizar(Long id, Cliente cliente);
+	ClienteResponse atualizar(Long id, ClienteRequest request);
 
 	void deletar(Long id);
 

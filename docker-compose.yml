@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-clientes}
+      POSTGRES_USER: ${DB_USER:-clientes}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-clientes_local}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-clientes} -d $${POSTGRES_DB:-clientes}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-clientes}
+      DB_USER: ${DB_USER:-clientes}
+      DB_PASSWORD: ${DB_PASSWORD:-clientes_local}
+      JWT_SECRET: ${JWT_SECRET:-dev-local-jwt-key-do-not-use-in-production-32b}
+      DEMO_USERS_ENABLED: ${DEMO_USERS_ENABLED:-true}
+      DEMO_ADMIN_USER: ${DEMO_ADMIN_USER:-admin}
+      DEMO_ADMIN_PASS: ${DEMO_ADMIN_PASS:-admin123}
+      DEMO_USER_USER: ${DEMO_USER_USER:-user}
+      DEMO_USER_PASS: ${DEMO_USER_PASS:-user123}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres_data:

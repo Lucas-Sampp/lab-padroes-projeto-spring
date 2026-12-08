@@ -1,7 +1,8 @@
 package one.digitalinnovation.gof.model;
 
-import javax.persistence.Entity;
-import javax.persistence.Id;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
 
 /**
  * Os atributos desse modelo foram gerados automaticamente pelo site
@@ -16,15 +17,25 @@ import javax.persistence.Id;
 public class Endereco {
 
 	@Id
+	@Column(length = 8, nullable = false)
 	private String cep;
+	@Column(length = 200)
 	private String logradouro;
+	@Column(length = 150)
 	private String complemento;
+	@Column(length = 120)
 	private String bairro;
+	@Column(length = 120)
 	private String localidade;
+	@Column(length = 2)
 	private String uf;
+	@Column(length = 20)
 	private String ibge;
+	@Column(length = 20)
 	private String gia;
+	@Column(length = 5)
 	private String ddd;
+	@Column(length = 20)
 	private String siafi;
 
 	public String getCep() {

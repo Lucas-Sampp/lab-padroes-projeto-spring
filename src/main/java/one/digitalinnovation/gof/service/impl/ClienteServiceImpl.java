@@ -1,83 +1,88 @@
 package one.digitalinnovation.gof.service.impl;
 
-import java.util.Optional;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import one.digitalinnovation.gof.cep.ResolvedorEndereco;
+import one.digitalinnovation.gof.dto.ClienteRequest;
+import one.digitalinnovation.gof.dto.ClienteResponse;
+import one.digitalinnovation.gof.dto.PagedResponse;
+import one.digitalinnovation.gof.exception.ResourceNotFoundException;
+import one.digitalinnovation.gof.mapper.ClienteMapper;
 import one.digitalinnovation.gof.model.Cliente;
-import one.digitalinnovation.gof.model.ClienteRepository;
 import one.digitalinnovation.gof.model.Endereco;
-import one.digitalinnovation.gof.model.EnderecoRepository;
+import one.digitalinnovation.gof.repository.ClienteRepository;
 import one.digitalinnovation.gof.service.ClienteService;
-import one.digitalinnovation.gof.service.ViaCepService;
 
 /**
- * Implementação da <b>Strategy</b> {@link ClienteService}, a qual pode ser
- * injetada pelo Spring (via {@link Autowired}). Com isso, como essa classe é um
- * {@link Service}, ela será tratada como um <b>Singleton</b>.
+ * Implementação da <b>Strategy</b> {@link ClienteService}, gerenciada pelo
+ * Spring como <b>Singleton</b> ({@link Service}), usando injeção por
+ * construtor e delegando a resolução de endereço à fachada {@link ResolvedorEndereco}.
  * 
  * @author falvojr
  */
 @Service
 public class ClienteServiceImpl implements ClienteService {
 
-	// Singleton: Injetar os componentes do Spring com @Autowired.
-	@Autowired
-	private ClienteRepository clienteRepository;
-	@Autowired
-	private EnderecoRepository enderecoRepository;
-	@Autowired
-	private ViaCepService viaCepService;
-	
-	// Strategy: Implementar os métodos definidos na interface.
-	// Facade: Abstrair integrações com subsistemas, provendo uma interface simples.
+	private final ClienteRepository clienteRepository;
+	private final ResolvedorEndereco resolvedorEndereco;
+	private final ClienteMapper clienteMapper;
 
-	@Override
-	public Iterable<Cliente> buscarTodos() {
-		// Buscar todos os Clientes.
-		return clienteRepository.findAll();
+	public ClienteServiceImpl(
+			ClienteRepository clienteRepository,
+			ResolvedorEndereco resolvedorEndereco,
+			ClienteMapper clienteMapper) {
+		this.clienteRepository = clienteRepository;
+		this.resolvedorEndereco = resolvedorEndereco;
+		this.clienteMapper = clienteMapper;
 	}
 
 	@Override
-	public Cliente buscarPorId(Long id) {
-		// Buscar Cliente por ID.
-		Optional<Cliente> cliente = clienteRepository.findById(id);
-		return cliente.get();
+	public PagedResponse<ClienteResponse> buscarTodos(Pageable pageable) {
+		Page<ClienteResponse> page = clienteRepository.findAll(pageable)
+				.map(clienteMapper::toResponse);
+		return PagedResponse.from(page);
 	}
 
 	@Override
-	public void inserir(Cliente cliente) {
-		salvarClienteComCep(cliente);
+	public ClienteResponse buscarPorId(Long id) {
+		Cliente cliente = buscarEntidadePorId(id);
+		return clienteMapper.toResponse(cliente);
 	}
 
 	@Override
-	public void atualizar(Long id, Cliente cliente) {
-		// Buscar Cliente por ID, caso exista:
-		Optional<Cliente> clienteBd = clienteRepository.findById(id);
-		if (clienteBd.isPresent()) {
-			salvarClienteComCep(cliente);
-		}
+	public ClienteResponse inserir(ClienteRequest request) {
+		Cliente cliente = clienteMapper.toEntity(request);
+		Cliente salvo = salvarClienteComCep(cliente, request.cep());
+		return clienteMapper.toResponse(salvo);
+	}
+
+	@Override
+	public ClienteResponse atualizar(Long id, ClienteRequest request) {
+		Cliente clienteBd = buscarEntidadePorId(id);
+		clienteBd.setNome(request.nome());
+		Cliente atualizado = salvarClienteComCep(clienteBd, request.cep());
+		return clienteMapper.toResponse(atualizado);
 	}
 
 	@Override
 	public void deletar(Long id) {
-		// Deletar Cliente por ID.
+		if (!clienteRepository.existsById(id)) {
+			throw new ResourceNotFoundException("Cliente não encontrado: " + id);
+		}
 		clienteRepository.deleteById(id);
 	}
 
-	private void salvarClienteComCep(Cliente cliente) {
-		// Verificar se o Endereco do Cliente já existe (pelo CEP).
-		String cep = cliente.getEndereco().getCep();
-		Endereco endereco = enderecoRepository.findById(cep).orElseGet(() -> {
-			// Caso não exista, integrar com o ViaCEP e persistir o retorno.
-			Endereco novoEndereco = viaCepService.consultarCep(cep);
-			enderecoRepository.save(novoEndereco);
-			return novoEndereco;
-		});
+	private Cliente buscarEntidadePorId(Long id) {
+		return clienteRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado: " + id));
+	}
+
+	private Cliente salvarClienteComCep(Cliente cliente, String cep) {
+		Endereco endereco = resolvedorEndereco.resolverPorCep(cep);
 		cliente.setEndereco(endereco);
-		// Inserir Cliente, vinculando o Endereco (novo ou existente).
-		clienteRepository.save(cliente);
+		return clienteRepository.save(cliente);
 	}
 
 }

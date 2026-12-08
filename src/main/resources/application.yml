@@ -1,0 +1,45 @@
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  jpa:
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+cep:
+  provedores:
+    - viacep
+    - brasilapi
+    - awesomeapi
+  timeout:
+    connect-ms: 2000
+    read-ms: 3000
+  retry:
+    max-attempts: 2
+    wait-ms: 100
+  circuit-breaker:
+    failure-rate-threshold: 50
+    sliding-window-size: 4
+    minimum-number-of-calls: 4
+    wait-duration-open-ms: 10000
+    permitted-half-open-calls: 1
+  cache:
+    enabled: true
+    ttl: 10m
+    max-size: 500
+  urls:
+    viacep: https://viacep.com.br/ws
+    brasilapi: https://brasilapi.com.br/api/cep/v1
+    awesomeapi: https://cep.awesomeapi.com.br/json
